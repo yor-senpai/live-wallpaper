@@ -115,14 +115,14 @@ class VideoWallpaperPlayer {
                 setVolume(vol, vol)
                 setOnVideoSizeChangedListener { _, w, h ->
                     if (w > 0 && h > 0) {
-                        videoWidth = w
-                        videoHeight = h
+                        this@VideoWallpaperPlayer.videoWidth = w
+                        this@VideoWallpaperPlayer.videoHeight = h
                     }
                 }
                 setOnPreparedListener { player ->
                     if (player.videoWidth > 0 && player.videoHeight > 0) {
-                        videoWidth = player.videoWidth
-                        videoHeight = player.videoHeight
+                        this@VideoWallpaperPlayer.videoWidth = player.videoWidth
+                        this@VideoWallpaperPlayer.videoHeight = player.videoHeight
                     }
                     prepared = true
                     runCatching { player.start() }
