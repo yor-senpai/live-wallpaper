@@ -1,0 +1,73 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build Live Wallpaper APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK components
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build Debug APK
+        run: gradle --no-daemon --stacktrace assembleDebug
+
+      - name: Rename APK
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk dist/M7Wallpaper-LiveWallpaper.apk
+          ls -lh dist/M7Wallpaper-LiveWallpaper.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: M7Wallpaper-LiveWallpaper-APK
+          path: dist/M7Wallpaper-LiveWallpaper.apk
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v1.0.${{ github.run_number }}"
+          gh release create "$TAG" dist/M7Wallpaper-LiveWallpaper.apk \
+            --title "M7Wallpaper Live Wallpaper $TAG" \
+            --notes "Automated cloud APK build from commit ${{ github.sha }}.
+
+          **Features:**
+          - Native Android \`WallpaperService\` powered by OpenGL ES 2.0
+          - Ported M7Wall shaders: \`anime_multiverse\`, \`nebula_drift\`, \`synthwave_grid\` + interactive \`cosmic_touch\`
+          - Touch drag parallax, tap shockwave ripples & optional tilt parallax
+          - Audio-reactive mode (Android Visualizer / Demo Pulse)
+          - Custom video import (MP4 / WebM / MKV) & custom GLSL shader import
+          - Fill / Fit / Stretch scaling, FPS cap (30/60/Display), Power Save & Low Battery auto-pause"
